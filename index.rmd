@@ -40,7 +40,7 @@ library(knitr)
 remotes::install_github("opencasestudies/OCSdata")
 library(OCSdata)
 # install.packages("devtools")
-devtools::install_github("sfirke/janitor")
+pak::pak("sfirke/janitor")
 
 ```
 
@@ -204,10 +204,10 @@ It is a law that specifies _if_ and _how_ citizens are allowed to have a firearm
 The [Second Amendment](https://en.wikipedia.org/wiki/Second_Amendment_to_the_United_States_Constitution){target="_blank"} to the United States Constitution guarantees the right to "keep and bear arms". The amendment was ratified in 1791 as part of the [Bill of Rights](https://en.wikipedia.org/wiki/United_States_Bill_of_Rights){target="_blank"}.
 
 ```{r, echo=FALSE, out.height = '50%', out.width = '50%', fig.align='center'}
-knitr::include_graphics("https://upload.wikimedia.org/wikipedia/commons/7/79/Bill_of_Rights_Pg1of1_AC.jpg")
+knitr::include_graphics("https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe24/rbpe244/24404400/001dq.gif")
 ```
 
-##### [[source]](https://upload.wikimedia.org/wikipedia/commons/7/79/Bill_of_Rights_Pg1of1_AC.jpg){target="_blank"}
+##### [[source]](https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe24/rbpe244/24404400/001dq.gif){target="_blank"}
 
 However, there are no federal laws about carrying firearms in public. 
 
@@ -395,12 +395,36 @@ dem_80_89 <- list.files(recursive = TRUE,
                   full.names = TRUE) %>% 
   map(~read_csv(., skip=5))
 
-dem_90_99 <- list.files(recursive = TRUE,
-                  path = here("data", "raw", "Demographics", "Decade_1990"),
-                  pattern = "*.txt",
-                  full.names = TRUE) %>% 
-  map(~read_table(., skip = 14))
+demographic_columns <- c(
+  "year", "state_fips", "age",
+  "nh_white_male", "nh_white_female",
+  "nh_black_male", "nh_black_female",
+  "nh_aian_male", "nh_aian_female",
+  "nh_api_male", "nh_api_female",
+  "hisp_white_male", "hisp_white_female",
+  "hisp_black_male", "hisp_black_female",
+  "hisp_aian_male", "hisp_aian_female",
+  "hisp_api_male", "hisp_api_female"
+)
 
+dem_90_99 <- list.files(
+  path = here("data", "raw", "Demographics", "Decade_1990"),
+  pattern = "[.]txt$",
+  recursive = TRUE,
+  full.names = TRUE
+) |>
+  map(~ read_table(
+    .x,
+    skip = 16,
+    col_names = demographic_columns,
+    col_types = cols(
+      year = col_integer(),
+      state_fips = col_character(),
+      age = col_integer(),
+      .default = col_double()
+    ),
+    show_col_types = FALSE
+  ))
 
 dem_00_10 <- list.files(recursive = TRUE,
                   path = here("data", "raw", "Demographics", "Decade_2000"),
