@@ -39,7 +39,7 @@ library(here)
 library(knitr)
 remotes::install_github("opencasestudies/OCSdata")
 library(OCSdata)
-install.packages("devtools")
+# install.packages("devtools")
 devtools::install_github("sfirke/janitor")
 
 ```
@@ -399,7 +399,7 @@ dem_90_99 <- list.files(recursive = TRUE,
                   path = here("data", "raw", "Demographics", "Decade_1990"),
                   pattern = "*.txt",
                   full.names = TRUE) %>% 
-  map(~read_table2(., skip = 14))
+  map(~read_table(., skip = 14))
 
 
 dem_00_10 <- list.files(recursive = TRUE,
@@ -1884,7 +1884,7 @@ We also see by looking at the tail that we want to remove the last two lines. On
 p_62 %<>%
   rename(RTC = value)
 p_62 %>%
-  mutate(RTC = map_chr(RTC, str_length)) %>%tail()
+  tail()
 
 p_62[53,] # physcial page 60
 p_62[54,] # empty line
