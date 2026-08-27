@@ -149,7 +149,6 @@ Package   | Use in this case study
 [readr](https://readr.tidyverse.org/){target="_blank"}      | to import the CSV file data
 [pdftools](https://github.com/ropensci/pdftools){target="_blank"} | to import data from a pdf file
 [dplyr](https://dplyr.tidyverse.org/){target="_blank"}      | to arrange/filter/select/compare specific subsets of the data  
-[magrittr](https://cran.r-project.org/web/packages/magrittr/vignettes/magrittr.html){target="_blank"} | to use the compound assignment pipe operator `%<>%`
 [tidyr](https://tidyr.tidyverse.org/){target="_blank"}      | to rearrange data in wide and long formats 
 [stringr](https://stringr.tidyverse.org/articles/stringr.html){target="_blank"}    | to manipulate the character strings within the data  
 [purrr](https://purrr.tidyverse.org/){target="_blank"}   | to import the data in all the different excel and csv files efficiently
@@ -175,4 +174,3 @@ Part 2 of this case study is intended for individuals or classes with some famil
 #### Suggested homework
 
 Ask students to import and wrangle similar datasets to those used here.
-
