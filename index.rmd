@@ -39,8 +39,8 @@ library(here)
 library(knitr)
 remotes::install_github("opencasestudies/OCSdata")
 library(OCSdata)
-install.packages("devtools")
-devtools::install_github("sfirke/janitor")
+# install.packages("devtools")
+pak::pak("sfirke/janitor")
 
 ```
 
@@ -204,10 +204,10 @@ It is a law that specifies _if_ and _how_ citizens are allowed to have a firearm
 The [Second Amendment](https://en.wikipedia.org/wiki/Second_Amendment_to_the_United_States_Constitution){target="_blank"} to the United States Constitution guarantees the right to "keep and bear arms". The amendment was ratified in 1791 as part of the [Bill of Rights](https://en.wikipedia.org/wiki/United_States_Bill_of_Rights){target="_blank"}.
 
 ```{r, echo=FALSE, out.height = '50%', out.width = '50%', fig.align='center'}
-knitr::include_graphics("https://upload.wikimedia.org/wikipedia/commons/7/79/Bill_of_Rights_Pg1of1_AC.jpg")
+knitr::include_graphics("https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe24/rbpe244/24404400/001dq.gif")
 ```
 
-##### [[source]](https://upload.wikimedia.org/wikipedia/commons/7/79/Bill_of_Rights_Pg1of1_AC.jpg){target="_blank"}
+##### [[source]](https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe24/rbpe244/24404400/001dq.gif){target="_blank"}
 
 However, there are no federal laws about carrying firearms in public. 
 
@@ -299,7 +299,6 @@ library(readxl)
 library(readr)
 library(pdftools)
 library(dplyr)
-library(magrittr)
 library(tidyr)
 library(stringr)
 library(purrr)
@@ -316,7 +315,6 @@ library(tibble)
 [readr](https://readr.tidyverse.org/){target="_blank"}      | to import the CSV file data
 [pdftools](https://github.com/ropensci/pdftools){target="_blank"} | to import data from a pdf file
 [dplyr](https://dplyr.tidyverse.org/){target="_blank"}      | to arrange/filter/select/compare specific subsets of the data  
-[magrittr](https://cran.r-project.org/web/packages/magrittr/vignettes/magrittr.html){target="_blank"} | to use the compound assignment pipe operator `%<>%`
 [tidyr](https://tidyr.tidyverse.org/){target="_blank"}      | to rearrange data in wide and long formats 
 [stringr](https://stringr.tidyverse.org/articles/stringr.html){target="_blank"}    | to manipulate the character strings within the data  
 [purrr](https://purrr.tidyverse.org/){target="_blank"}   | to import the data in all the different excel and csv files efficiently
@@ -395,12 +393,36 @@ dem_80_89 <- list.files(recursive = TRUE,
                   full.names = TRUE) %>% 
   map(~read_csv(., skip=5))
 
-dem_90_99 <- list.files(recursive = TRUE,
-                  path = here("data", "raw", "Demographics", "Decade_1990"),
-                  pattern = "*.txt",
-                  full.names = TRUE) %>% 
-  map(~read_table2(., skip = 14))
+demographic_columns <- c(
+  "year", "state_fips", "age",
+  "nh_white_male", "nh_white_female",
+  "nh_black_male", "nh_black_female",
+  "nh_aian_male", "nh_aian_female",
+  "nh_api_male", "nh_api_female",
+  "hisp_white_male", "hisp_white_female",
+  "hisp_black_male", "hisp_black_female",
+  "hisp_aian_male", "hisp_aian_female",
+  "hisp_api_male", "hisp_api_female"
+)
 
+dem_90_99 <- list.files(
+  path = here("data", "raw", "Demographics", "Decade_1990"),
+  pattern = "[.]txt$",
+  recursive = TRUE,
+  full.names = TRUE
+) |>
+  map(~ read_table(
+    .x,
+    skip = 16,
+    col_names = demographic_columns,
+    col_types = cols(
+      year = col_integer(),
+      state_fips = col_character(),
+      age = col_integer(),
+      .default = col_double()
+    ),
+    show_col_types = FALSE
+  ))
 
 dem_00_10 <- list.files(recursive = TRUE,
                   path = here("data", "raw", "Demographics", "Decade_2000"),
@@ -629,12 +651,11 @@ Let's first take a look at our state FIPS data to see if it needs any cleaning o
 head(STATE_FIPS)
 ```
 
-We only need the last two columns, but we might want to rename them. The `Name` variable is vague. The variable with the FIPS code is called `State\n(FIPS)`. To get rid of the new line in this variable name and to change the `Name` variable to something more informative, we will use the `rename()` function of the `dplyr` package.  To use this function, we need to list the new name first followed by `=` and then the existing variable. We can rename multiple variables at the same time by using a comma to separate the variables we are renaming. We will use the `select()` function also of the `dplyr` package just to keep these variables, and we will filter out the rows with FIPS values of `00` with the `filter()` function, again also part of the `dplyr` package. we will specify that we want `STATEFP` values that are not equal to `00` by using this operator: `!=`. We will also use the double pipe operator `%<>%` of the `magrittr` package which allows us to use data as input and then reassign it after we perform sum functions using it.
+We only need the last two columns, but we might want to rename them. The `Name` variable is vague. The variable with the FIPS code is called `State\n(FIPS)`. To get rid of the new line in this variable name and to change the `Name` variable to something more informative, we will use the `rename()` function of the `dplyr` package. To use this function, we need to list the new name first followed by `=` and then the existing variable. We can rename multiple variables at the same time by using a comma to separate the variables we are renaming. We will use the `select()` function also of the `dplyr` package just to keep these variables, and we will filter out the rows with FIPS values of `00` with the `filter()` function, again also part of the `dplyr` package. We will specify that we want `STATEFP` values that are not equal to `00` by using this operator: `!=`. We will use `<-` to assign the transformed data back to the same object.
 
 ```{r}
 
-STATE_FIPS %<>% 
-dplyr::rename( STATEFP = `State\n(FIPS)`,
+STATE_FIPS <- STATE_FIPS %>% dplyr::rename( STATEFP = `State\n(FIPS)`,
                  STATE = Name) %>%
     dplyr::select(STATEFP, STATE) %>%
     dplyr::filter(STATEFP != "00")
@@ -713,8 +734,7 @@ dem_77_79
 We will also calculate the percentage that each group makes up of the total population, by dividing the `SUB_POP` by the `TOT_POP` and multiplying by 100 using the `mutate()` function. we will also remove the other population variables.
 
 ```{r}
-dem_77_79 %<>%
-  mutate(PERC_SUB_POP = (SUB_POP/TOT_POP)*100) %>%
+dem_77_79 <- dem_77_79 %>%   mutate(PERC_SUB_POP = (SUB_POP/TOT_POP)*100) %>%
   select(-SUB_POP, -TOT_POP)
 
 dem_77_79
@@ -726,12 +746,10 @@ Also Let's make the values of the `SEX` variable capitalized so that they match 
 
 ```{r}
 
-dem_77_79 %<>%
-  mutate(SEX = str_to_title(pull(dem_77_79, SEX)))
+dem_77_79 <- dem_77_79 %>%   mutate(SEX = str_to_title(pull(dem_77_79, SEX)))
 
 # This can also be done line this:
-dem_77_79 %<>%
-  mutate(SEX = str_to_title(pull(., SEX)))
+dem_77_79 <- dem_77_79 %>%   mutate(SEX = str_to_title(pull(., SEX)))
 ```
 
 ### **1980-1989**
@@ -768,8 +786,7 @@ glimpse(dem_80_89)
 ```
 Notice that this time the state information is based on the numeric FIPS value. We want only the first two values, as the rest indicate the county. We can use the `str_sub()` function of the `stringr` package for this. We will specify that we want to start at the first position and end at the second.  Just like `str_extract()` we need to rename this variable first so that it is compatible. 
 ```{r}
-dem_80_89 %<>%
-rename("STATEFP_temp" = "FIPS State and County Codes") %>%
+dem_80_89 <- dem_80_89 %>% rename("STATEFP_temp" = "FIPS State and County Codes") %>%
 mutate(STATEFP = str_sub(STATEFP_temp, start = 1, end = 2)) %>%
     left_join(STATE_FIPS, by = "STATEFP") %>%
   dplyr::select(-STATEFP)
@@ -779,8 +796,7 @@ glimpse(dem_80_89)
 
 
 ```{r}
-dem_80_89 %<>%
-  pivot_longer(cols=contains("years"),
+dem_80_89 <- dem_80_89 %>%   pivot_longer(cols=contains("years"),
                names_to = "AGE_GROUP",
                values_to = "SUB_POP_temp") %>%
   group_by(YEAR, STATE, AGE_GROUP, SEX, RACE) %>%
@@ -806,8 +822,7 @@ dem_80_89
 Just like with the data from the 70s we will also change the values for `SEX` to be capitalized.
 
 ```{r}
-dem_80_89 %<>%
-  mutate(SEX = str_to_title(pull(., SEX)))
+dem_80_89 <- dem_80_89 %>%   mutate(SEX = str_to_title(pull(., SEX)))
 ```
 
 Again, it is important to make sure that we have the total values we would expect. This time we have: two levels of `SEX`, three levels of `Race`, ten levels of `YEAR`, eighteen levels of `AGE_GROUP`, and fifty one levels of `STATE`.
@@ -877,15 +892,14 @@ dem_90_99 %>%
 
 dem_90_99 %>%drop_na() 
 
-dem_90_99 %<>%drop_na() 
+dem_90_99 <- dem_90_99 %>% drop_na()
 ```
 
 Then we sum across the non-hispanic and Hispanic groups because this information is not available for the other previous decades. Then we will remove the variables for the Hispanic and non-Hispanic subgroups using `select()`.
 
 ```{r}
 
-dem_90_99%<>%
-    mutate(W_M = NH_W_M + H_W_M,
+dem_90_99 <- dem_90_99 %>%     mutate(W_M = NH_W_M + H_W_M,
            W_F = NH_W_F + H_W_F,
            B_M = NH_B_M + H_B_M,
            B_F = NH_B_F + H_B_F,
@@ -908,8 +922,7 @@ We can make the labels for the `AGE_GROUP` variable match those of `dem_77_79` b
 distinct(dem_77_79, AGE_GROUP)
 pull(distinct(dem_77_79, AGE_GROUP))
 
-dem_90_99 %<>%
-  mutate(AGE_GROUP = cut(Age,
+dem_90_99 <- dem_90_99 %>%   mutate(AGE_GROUP = cut(Age,
                          breaks = seq(0,90, by=5),
                          right = FALSE, labels = pull(distinct(dem_77_79,AGE_GROUP), AGE_GROUP))) %>%
   select(-Age)
@@ -925,16 +938,14 @@ Now we need to collapse the data for the various races so that it matches the pr
 Finally, we will create new sums for the sub-populations where we sum across the two `Other` subgroups `Race`  to a create a single value for each value of `YEAR`, `SEX`, `AGE_GROUP`, and `STATE` by using the `group_by()` function and `summarie()`.  
 
 ```{r}
-dem_90_99  %<>%
-  pivot_longer(cols = c(starts_with("W_"),
+dem_90_99 <- dem_90_99 %>%   pivot_longer(cols = c(starts_with("W_"),
                     starts_with("B_"),
                     starts_with("AIAN_"),
                     starts_with("API_")),
                names_to = "RACE",
                values_to = "SUB_POP_temp")
 
-dem_90_99 %<>%
-  mutate(SEX = case_when(str_detect(RACE, "_M") ~ "Male",
+dem_90_99 <- dem_90_99 %>%   mutate(SEX = case_when(str_detect(RACE, "_M") ~ "Male",
                          TRUE ~ "Female"),
          RACE = case_when(str_detect(RACE, "W_") ~ "White",
                           str_detect(RACE, "B_") ~ "Black",
@@ -942,8 +953,7 @@ dem_90_99 %<>%
   left_join(STATE_FIPS, by = "STATEFP") %>%
   dplyr::select(-STATEFP)
 
-dem_90_99 %<>%
-  group_by(YEAR, STATE, AGE_GROUP, SEX, RACE) %>%
+dem_90_99 <- dem_90_99 %>%   group_by(YEAR, STATE, AGE_GROUP, SEX, RACE) %>%
   summarize(SUB_POP = sum(SUB_POP_temp), .groups="drop")
 
 ```
@@ -985,8 +995,7 @@ OK, the data looks a bit different from the others. First we will remove a coupl
 
 
 ```{r}
-dem_00_10 %<>%
-  select(-ESTIMATESBASE2000,-CENSUS2010POP) %>%
+dem_00_10 <- dem_00_10 %>%   select(-ESTIMATESBASE2000,-CENSUS2010POP) %>%
   filter(NAME != "United States")
 ```
 
@@ -1004,8 +1013,7 @@ We will also want to only select for the total values for `Origin` as we do not 
 We will also then remove the `REGION`, `Division`, `STATE`, and `Origin` variables. We will then rename `NAME` to be `STATE` and rename `AGEGRP` to be like the other decades as `AGE_GROUP`.
 
 ```{r}
-dem_00_10 %<>%
-  filter(SEX != 0,
+dem_00_10 <- dem_00_10 %>%   filter(SEX != 0,
          RACE != 0,
          AGEGRP != 0, 
          ORIGIN == 0) %>%
@@ -1020,8 +1028,7 @@ dem_00_10
 Now we need to recode the numeric values to the values in the technical documentation. We can do so by adding labels to each numeric level using the base function `factor()`.
 
 ```{r}
-dem_00_10 %<>%
-  mutate(SEX = factor(SEX,
+dem_00_10 <- dem_00_10 %>%   mutate(SEX = factor(SEX,
                             levels = 1:2,
                             labels = c("Male",
                                     "Female")),
@@ -1040,8 +1047,7 @@ glimpse(dem_00_10)
 OK, we also want to change the shape of the data so that we have a `YEAR` variable and each estimate of the population is a value in a new variable called `SUB_POP_temp`. 
 
 ```{r}
-dem_00_10 %<>%
-  pivot_longer(cols=contains("ESTIMATE"),
+dem_00_10 <- dem_00_10 %>%   pivot_longer(cols=contains("ESTIMATE"),
                names_to = "YEAR",
                values_to = "SUB_POP_temp")
 ```
@@ -1049,8 +1055,7 @@ dem_00_10 %<>%
 We will now clean up the `YEAR` variable to only be the numeric value by keeping only the last 4 values of each string using the `str_sub()` function of the `stringr` package.
 
 ```{r}
-dem_00_10 %<>%
-  mutate(YEAR = str_sub(YEAR, start=-4)) %>%
+dem_00_10 <- dem_00_10 %>%   mutate(YEAR = str_sub(YEAR, start=-4)) %>%
   mutate(YEAR = as.numeric(YEAR))
 ```
 
@@ -1058,8 +1063,7 @@ dem_00_10 %<>%
 Now we will collapse the data for the different RACES and calculate a new `SUB_POP` value. 
 
 ```{r}
-dem_00_10 %<>%
-  group_by(YEAR, AGE_GROUP, STATE, SEX, RACE) %>%
+dem_00_10 <- dem_00_10 %>%   group_by(YEAR, AGE_GROUP, STATE, SEX, RACE) %>%
   summarize(SUB_POP = sum(SUB_POP_temp), .groups = "drop")
 ```
 
@@ -1092,8 +1096,7 @@ dem_00_10 %>%
 Looks like the percentages for each state for each year all add up to 100, as we would expect. Great! Now we will reassign the `dem_00_10` data with this processing. 
 
 ```{r}
-dem_00_10 %<>%
-  left_join(pop_00_10, by = c("YEAR", "STATE")) %>%
+dem_00_10 <- dem_00_10 %>%   left_join(pop_00_10, by = c("YEAR", "STATE")) %>%
   mutate(PERC_SUB_POP = (SUB_POP/TOT_POP)*100) %>%
  select(-SUB_POP, -TOT_POP)
 
@@ -1185,8 +1188,7 @@ To do this we will modify the `AGE_GROUP` variable by using the `mutate()` funct
 Then we will use the `group_by()` function and the `summarize()` function also of the `dplyr` package to allow us to calculate a sum of the percentages for each of the sub-population percentages for the newly modified age groups in `AGE_GROUP`. The `.groups = "drop"` argument allows for the grouping to be removed after the `summarize()` function.
 
 ```{r}
-dem_DONOHUE %<>%
-  mutate(AGE_GROUP = str_replace_all(string = AGE_GROUP, 
+dem_DONOHUE <- dem_DONOHUE %>%   mutate(AGE_GROUP = str_replace_all(string = AGE_GROUP,
                                      pattern = " ", 
                                      replacement = "_")) %>%
   group_by(YEAR, STATE, RACE, SEX, AGE_GROUP) %>%
@@ -1199,8 +1201,7 @@ Now we will combine the variables `RACE`, `SEX`, and `AGE_GROUP` together into o
 We will rename the `PERC_SUB_POP` variable to be `VALUE` using the `rename()` function of the `dplyr` package. The new name should be listed first before the `=`.
 
 ```{r}
-dem_DONOHUE %<>%
-  unite(col = "VARIABLE", RACE, SEX, AGE_GROUP, sep = "_") %>%
+dem_DONOHUE <- dem_DONOHUE %>%   unite(col = "VARIABLE", RACE, SEX, AGE_GROUP, sep = "_") %>%
   rename("VALUE" = PERC_SUB_POP)
 
 dem_DONOHUE
@@ -1313,8 +1314,7 @@ We will use the `across()` function of the `dplyr` package to select and mutate 
 ```{r}
 glimpse(ps_data)
 
-ps_data %<>%
-  filter(data_year >= 1977, 
+ps_data <- ps_data %>%   filter(data_year >= 1977,
          data_year <= 2014) %>%
 mutate(across(.cols =contains("total_ct"), ~replace_na(., 0)))
 
@@ -1325,8 +1325,7 @@ Now we can create a new variable called `police_emp_total` which will be the sum
 
 ```{r}
 
-ps_data %<>%
-  mutate(police_emp_total = male_total_ct + female_total_ct) %>%
+ps_data <- ps_data %>%   mutate(police_emp_total = male_total_ct + female_total_ct) %>%
   dplyr::select(data_year,
                 pub_agency_name,
                 state_abbr,
@@ -1338,8 +1337,7 @@ ps_data
 Now we also want to get collapse by `pub_agency_name` to get a total count for each year and each state. So we will do this by using the `group_by()` function and grouping by `data_year` and `state_abbr` and using the `summarize()` function to calculate a sum.
 
 ```{r}
-ps_data %<>%
-  group_by(data_year, state_abbr) %>%
+ps_data <- ps_data %>%   group_by(data_year, state_abbr) %>%
   summarize(police_state_total=sum(police_emp_total), .groups = "drop")
 
 ps_data
@@ -1402,8 +1400,7 @@ One unusual thing about this data is that NE is used for Nebraska to avoid confu
 So we want to replace that using the `str_replace()` function of the `stringr` package
 
 ```{r}
-state_abb_data %<>%
-  mutate(state_abbr = str_replace(string = state_abbr, 
+state_abb_data <- state_abb_data %>%   mutate(state_abbr = str_replace(string = state_abbr,
                                 pattern = "NE", 
                             replacement = "NB"))
 ```
@@ -1417,24 +1414,21 @@ state_abb_data %>% print(n = 50)
 We need to add DC to this. We will use the `add_row()` function of `dplyr` to do this.  We just need to specify values for both of the variables.
 
 ```{r}
-state_abb_data %<>%
-  dplyr::add_row(state_abbr = "DC",
+state_abb_data <- state_abb_data %>%   dplyr::add_row(state_abbr = "DC",
                       STATE = "District of Columbia")
 ```
 
 Now we will add this to our police staffing data and then remove the `state_abbr` variable, so that we just have state names. We will also 
 
 ```{r}
-ps_data %<>%
-  left_join(state_abb_data, by = "state_abbr") %>%
+ps_data <- ps_data %>%   left_join(state_abb_data, by = "state_abbr") %>%
   dplyr::select(-state_abbr)
 ps_data
 ```
 
 Now we will rename the variables to match those of the other datasets.
 ```{r}
-ps_data %<>%
-  rename(YEAR = "data_year",
+ps_data <- ps_data %>%   rename(YEAR = "data_year",
          VALUE = "police_state_total") %>%
   mutate(VARIABLE = "police_state_total")
 ps_data
@@ -1449,16 +1443,14 @@ denominator_temp <- population_data %>%
   rename("Population_temp"=VALUE)
 head(denominator_temp)
 
-ps_data %<>%
-  left_join(denominator_temp, by=c("STATE","YEAR"))
+ps_data <- ps_data %>%   left_join(denominator_temp, by=c("STATE","YEAR"))
 head(ps_data)
 ```
 
 
 
 ```{r}
-ps_data %<>%
-  mutate(VALUE = (VALUE * 100000) / Population_temp) %>%
+ps_data <- ps_data %>%   mutate(VALUE = (VALUE * 100000) / Population_temp) %>%
   #mutate(VALUE = lag(VALUE)) %>%
   mutate(VARIABLE = "police_per_100k_lag") %>%
   select(-Population_temp)
@@ -1521,8 +1513,7 @@ poverty_rate_data2 <-poverty_rate_data
 Let's also remove the rows where the column names are listed, like row number 2.
 
 ```{r}
-poverty_rate_data  %<>%
-  filter(STATE != "STATE")
+poverty_rate_data <- poverty_rate_data %>%   filter(STATE != "STATE")
 head(poverty_rate_data)
 ```
 
@@ -1535,11 +1526,10 @@ We can see that the strings for the state for these rows are very long. We can a
 
 ```{r}
 
-poverty_rate_data %<>%
- mutate(length_state = map_dbl(STATE, str_length))
+poverty_rate_data <- poverty_rate_data %>%  mutate(length_state = map_dbl(STATE, str_length))
 
 # Alternatively with map()
-#poverty_rate_data %<>%
+# poverty_rate_data <- poverty_rate_data %>%
 #mutate(length_state = unlist(map(pull(poverty_rate_data, STATE), str_length)))
 
 poverty_rate_data
@@ -1553,8 +1543,7 @@ tail(pull(poverty_rate_data, length_state))
 ```
 
 ```{r}
-poverty_rate_data %<>% 
-  filter(length_state <100)
+poverty_rate_data <- poverty_rate_data %>%   filter(length_state <100)
 
 tail(poverty_rate_data)
 ```
@@ -1604,8 +1593,7 @@ poverty_rate_data %>%
 Now we will replace `"D.C."` with `"District of Columbia"` using `str_replace()`. We can use the `tally()` function of the `dplyr` package to check that we have fewer now.
 
 ```{r}
-poverty_rate_data %<>% 
-mutate(STATE = str_replace(STATE, pattern = "D.C.", 
+poverty_rate_data <- poverty_rate_data %>% mutate(STATE = str_replace(STATE, pattern = "D.C.",
                               replacement = "District of Columbia" ))
 
 poverty_rate_data %>% 
@@ -1649,8 +1637,7 @@ setequal(length(year_values), length(poverty_rate_data$STATE))
 Now we will add this to our `poverty_rate_data`. We will also remove the `length_state` variable using the `select()` function of the `dplyr` package and a minus sign before the variable name.
 
 ```{r}
-poverty_rate_data %<>%
-  mutate(year_value = year_values) %>%
+poverty_rate_data <- poverty_rate_data %>%   mutate(year_value = year_values) %>%
   select(-length_state)
 ```
 
@@ -1663,16 +1650,14 @@ poverty_rate_data %>% print(n = 100)
 Looks good! Now we will remove the rows that have just the year values by only preserving those with alpha characters.
 
 ```{r}
-poverty_rate_data %<>%
-    filter(str_detect(STATE, "[:alpha:]"))
+poverty_rate_data <- poverty_rate_data %>%     filter(str_detect(STATE, "[:alpha:]"))
 
 ```
 
 Now let's remove the older data for 2013 and 2017 which is the data that appears lower in the tibble.
 
 ```{r}
-poverty_rate_data %<>%
-filter(year_value != "2017") %>%
+poverty_rate_data <- poverty_rate_data %>% filter(year_value != "2017") %>%
 filter(year_value != "2013 (18)")
 ```
 
@@ -1680,8 +1665,7 @@ filter(year_value != "2013 (18)")
 We also want to just keep the first 4 digits of the year_value and create a `YEAR` variable. We need to pull the `year_value` data because `str_sub()` expects a character vector not a tibble.
 
 ```{r}
-poverty_rate_data %<>%
-  mutate(YEAR = str_sub(pull(., year_value), start = 1, end=4))
+poverty_rate_data <- poverty_rate_data %>%   mutate(YEAR = str_sub(pull(., year_value), start = 1, end=4))
 ```
 
 
@@ -1693,8 +1677,7 @@ poverty_rate_data
 Looks good! Now we will just remove the extra variables and rename the variables we want to keep to be similar to our other data.
 
 ```{r}
-poverty_rate_data %<>%
-  dplyr::select(- Number,
+poverty_rate_data <- poverty_rate_data %>%   dplyr::select(- Number,
                 - Number_se,
                 - Percent_se,
                 - Total,
@@ -1881,15 +1864,13 @@ tail(p_62)
 We also see by looking at the tail that we want to remove the last two lines. One is empty and the other has only 63 characters, which is the line with the page number.
 
 ```{r}
-p_62 %<>%
-  rename(RTC = value)
+p_62 <- p_62 %>%   rename(RTC = value)
 p_62 %>%
-  mutate(RTC = map_chr(RTC, str_length)) %>%tail()
+  tail()
 
 p_62[53,] # physcial page 60
 p_62[54,] # empty line
-p_62 %<>%
-    slice(-c(53:54))
+p_62 <- p_62 %>%     slice(-c(53:54))
 ```
 
 Now we will try splitting by spaces. We can show the output withe the `first()` and `nth()` functions of the `dplyr` package.
@@ -2016,9 +1997,9 @@ janitor::compare_df_cols_same(data_list)
 janitor::compare_df_cols(data_list)
 
 
-checkstate <- function(x) { x %<>% distinct(STATE) %>% tally() %>% pull(n) }
+checkstate <- function(x) { x <- x %>% distinct(STATE) %>% tally() %>% pull(n) }
 map(data_list, checkstate)
-checkyear <- function(x) { x %<>% distinct(YEAR) %>% tally() %>% pull(n) }
+checkyear <- function(x) { x <- x %>% distinct(YEAR) %>% tally() %>% pull(n) }
 map(data_list, checkyear)
 ```
 
@@ -2040,8 +2021,7 @@ head(DONOHUE_DF)
 
 
 ```{r}
-DONOHUE_DF %<>%
-  pivot_wider(names_from = "VARIABLE",
+DONOHUE_DF <- DONOHUE_DF %>%   pivot_wider(names_from = "VARIABLE",
               values_from = "VALUE")
 
 DONOHUE_DF %>%
@@ -2055,8 +2035,7 @@ We will also add the Right to Carry Law data using the `left_join()` function of
 
 head(RTC)
 
-DONOHUE_DF %<>%
-  left_join(RTC , by = c("STATE")) %>%
+DONOHUE_DF <- DONOHUE_DF %>%   left_join(RTC , by = c("STATE")) %>%
   mutate(RTC_LAW = case_when(YEAR >= RTC_LAW_YEAR ~ TRUE,
                               TRUE ~ FALSE))
 
@@ -2087,8 +2066,7 @@ DONOHUE_DF %>%
 ```
 
 ```{r}
-DONOHUE_DF %<>%
- drop_na()
+DONOHUE_DF <- DONOHUE_DF %>%  drop_na()
 
 head(DONOHUE_DF) %>% 
   glimpse()
@@ -2109,12 +2087,11 @@ If we include states that had a RTC law adopted before our time span of data, sa
 baseline_year <- min(DONOHUE_DF$YEAR)
 censoring_year <- max(DONOHUE_DF$YEAR)
 
-DONOHUE_DF %<>%
-  mutate(TIME_0 = baseline_year,
+DONOHUE_DF <- DONOHUE_DF %>%   mutate(TIME_0 = baseline_year,
          TIME_INF = censoring_year) %>%
   filter(RTC_LAW_YEAR > TIME_0)
 
-# DONOHUE_DF %<>% 
+# DONOHUE_DF <- DONOHUE_DF %>%
 #   mutate(STATE = as.factor(STATE))
 # 
 # DONOHUE_DF %>% 
@@ -2128,8 +2105,7 @@ setdiff(distinct(population_data, STATE),
 We will also calculate a violent crime rate relative to the population in that state at that time, now that we have data for both crime count and population.  Will will also calculate the log value of this rate and the population.
 
 ```{r}
-DONOHUE_DF %<>%
-  mutate(Viol_crime_rate_1k = (Viol_crime_count*1000)/Population,
+DONOHUE_DF <- DONOHUE_DF %>%   mutate(Viol_crime_rate_1k = (Viol_crime_count*1000)/Population,
          Viol_crime_rate_1k_log = log(Viol_crime_rate_1k),
          Population_log = log(Population))
 ```
@@ -2159,16 +2135,14 @@ LOTT_DF <- bind_rows(dem_LOTT,
 baseline_year <- min(LOTT_DF$YEAR)
 censoring_year <- max(LOTT_DF$YEAR)
 
-LOTT_DF %<>%
-  mutate(TIME_0 = baseline_year,
+LOTT_DF <- LOTT_DF %>%   mutate(TIME_0 = baseline_year,
          TIME_INF = censoring_year) %>%
   filter(RTC_LAW_YEAR > TIME_0)
 
 setdiff(distinct(population_data, STATE), 
         distinct(LOTT_DF, STATE))
 
-LOTT_DF %<>%
-  mutate(Viol_crime_rate_1k = (Viol_crime_count*1000)/Population,
+LOTT_DF <- LOTT_DF %>%   mutate(Viol_crime_rate_1k = (Viol_crime_count*1000)/Population,
          Viol_crime_rate_1k_log = log(Viol_crime_rate_1k),
          Population_log = log(Population))
 
@@ -2221,6 +2195,10 @@ This case study has introduced many concepts for data importation and data wrang
 
 Ask students to import and wrangle similar datasets to those used here.
 
+# **More Case Studies**
+***
+
+Interested in exploring more open case studies? Visit **[opencasestudies.org](https://opencasestudies.org)** to access additional studies and open educational resources.
 
 # **Additional Information**
 
@@ -2245,7 +2223,6 @@ Package   | Use in this case study
 [readr](https://readr.tidyverse.org/){target="_blank"}      | to import the CSV file data
 [pdftools](https://github.com/ropensci/pdftools){target="_blank"} | to import data from a pdf file
 [dplyr](https://dplyr.tidyverse.org/){target="_blank"}      | to arrange/filter/select/compare specific subsets of the data  
-[magrittr](https://cran.r-project.org/web/packages/magrittr/vignettes/magrittr.html){target="_blank"} | to use the compound assignment pipe operator `%<>%`
 [tidyr](https://tidyr.tidyverse.org/){target="_blank"}      | to rearrange data in wide and long formats 
 [stringr](https://stringr.tidyverse.org/articles/stringr.html){target="_blank"}    | to manipulate the character strings within the data  
 [purrr](https://purrr.tidyverse.org/){target="_blank"}   | to import the data in all the different excel and csv files efficiently
@@ -2269,4 +2246,3 @@ We would like to acknowledge [Michael Breshock](https://mbreshock.github.io/) fo
 We would also like to acknowledge the [Bloomberg American Health Initiative](https://americanhealth.jhu.edu/) for funding this work. 
 
 <script type='text/javascript' id='clustrmaps' src='//cdn.clustrmaps.com/map_v2.js?cl=080808&w=a&t=tt&d=vI10rVW0ZqOpNY1dHyXJ9lPO2-3L6pnK7j2fUymE4t0&co=ffffff&cmo=3acc3a&cmn=ff5353&ct=808080'></script>
-
